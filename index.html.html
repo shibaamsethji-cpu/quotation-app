@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Name Plate Quotation Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    .container { display: flex; gap: 20px; }
+    .form, .preview { width: 50%; }
+    img { max-width: 100px; display: block; margin-top: 5px; }
+    .plate { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+  </style>
+</head>
+
+<body>
+
+<h2>Name Plate Quotation Generator</h2>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="form">
+  <button onclick="addPlate()">+ Add Plate</button>
+  <div id="plates"></div>
+
+  <h3>Details</h3>
+  <label>Media Type</label>
+  <input id="mediaType"><br>
+
+  <label>Rate / sq inch</label>
+  <input id="rate"><br>
+
+  <label>Plate Color</label>
+  <input id="plateColor"><br>
+
+  <label>LED Color</label>
+  <input id="ledColor"><br>
+
+  <label>Thickness</label>
+  <input id="thickness"><br>
+
+  <label>Notes</label>
+  <textarea id="notes"></textarea>
+
+  <h3>Terms & Conditions</h3>
+  <textarea id="terms">
+50% advance required  
+Full payment before delivery  
+Installation extra  
+Transport extra  
+  </textarea>
+
+  <br><br>
+  <button onclick="generatePreview()">Preview</button>
+  <button onclick="downloadPDF()">Download PDF</button>
+</div>
+
+<!-- PREVIEW -->
+<div class="preview" id="preview">
+  <h3>Quotation Preview</h3>
+</div>
+
+</div>
+
+<script>
+
+const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvszk-YXizUz43WJBcawVVD834xLF3Yd40pLgtjjqfaMRcK5UT_cPMmkooE4ZgsS3hO1yCpJ6nbVkt/pub?gid=0&single=true&output=csv";
+
+let data = [];
+
+fetch(csvUrl)
+.then(res => res.text())
+.then(text => {
+    const rows = text.split("\n").map(r => r.split(","));
+    data = rows.slice(1); // skip header
+});
+
+function addPlate() {
+  let container = document.getElementById("plates");
+
+  let div = document.createElement("div");
+  div.className = "plate";
+
+  let select = document.createElement("select");
+
+  data.forEach((row, i) => {
+    let opt = document.createElement("option");
+    opt.value = i;
+    opt.text = row[0] + " - " + row[2]; // Column A + C
+    select.appendChild(opt);
+  });
+
+  let img = document.createElement("img");
+
+  select.onchange = () => {
+    let row = data[select.value];
+    img.src = row[3]; // image column (IMPORTANT)
+  };
+
+  div.appendChild(select);
+  div.appendChild(img);
+
+  container.appendChild(div);
+}
+
+function generatePreview() {
+  let preview = document.getElementById("preview");
+  preview.innerHTML = "<h3>Quotation</h3>";
+
+  document.querySelectorAll(".plate").forEach(p => {
+    let select = p.querySelector("select");
+    let row = data[select.value];
+
+    preview.innerHTML += `
+      <p><b>${row[0]}</b></p>
+      <img src="${row[3]}" width="100">
+    `;
+  });
+
+  preview.innerHTML += `
+    <p>Media: ${mediaType.value}</p>
+    <p>Rate: ${rate.value}</p>
+    <p>Color: ${plateColor.value}</p>
+    <p>LED: ${ledColor.value}</p>
+    <p>Thickness: ${thickness.value}</p>
+    <p>Notes: ${notes.value}</p>
+    <pre>${terms.value}</pre>
+  `;
+}
+
+function downloadPDF() {
+  html2canvas(document.getElementById("preview")).then(canvas => {
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new jspdf.jsPDF();
+
+    pdf.addImage(imgData, 'PNG', 10, 10, 190, 0);
+    pdf.save("quotation.pdf");
+  });
+}
+
+</script>
+
+</body>
+</html>
